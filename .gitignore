@@ -26,3 +26,6 @@ Release/
 .env.*
 *.local.ps1
 *.local.json
+
+# Generated test results
+testResults.xml
