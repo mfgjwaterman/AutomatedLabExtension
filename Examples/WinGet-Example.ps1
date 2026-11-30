@@ -20,8 +20,8 @@ param (
     [string[]]$ComputerName
 )
 
-Import-Module AutomatedLab
-Import-Module AutomatedLabExtension -RequiredVersion '0.1.0'
+Import-Module AutomatedLab -ErrorAction Stop
+Import-Module AutomatedLabExtension -ErrorAction Stop
 
 # Initialize WinGet.
 Initialize-ALEWinGet -ComputerName $ComputerName

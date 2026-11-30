@@ -8,6 +8,68 @@ The format is based on
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-11-30
+
+### Added
+
+#### DNS Management
+
+- Added `Add-ALEDnsRecord` for creating and validating
+  DNS A and CNAME records.
+- Added idempotent DNS record creation.
+- Added protection against conflicting record values
+  and incompatible record types.
+- Added optional custom Time to Live (TTL) configuration.
+- Added preservation of existing record TTL values.
+- Added DNS Server service and DNS zone validation.
+- Added DNS resolution validation against the target DNS server.
+- Added support for CNAME records with non-existent targets.
+- Added self-referencing CNAME detection.
+- Added structured DNS result objects containing the actual
+  configured TTL, performed action and validation status.
+- Integrated DNS operations with the existing remote execution
+  and error-handling architecture.
+
+#### Testing
+
+- Added `Test-ALEDnsRecordLifecycle.ps1` with 12 regression tests.
+- Added `Test-ALEDnsRecordErrorHandling.ps1` with 16 regression tests.
+- Added independent DNS record verification.
+- Added automatic DNS test fixture cleanup and verification.
+- Expanded the automated regression suite from 25 to 53 tests.
+
+#### Documentation
+
+- Added comprehensive comment-based help for `Add-ALEDnsRecord`.
+- Added `Examples/DNS-Example.ps1`.
+- Added DNS usage and deployment integration examples.
+- Added DNS requirements, behavior and known limitations.
+
+### Changed
+
+- Extended the public module structure with a dedicated DNS directory.
+- Updated the module manifest to export `Add-ALEDnsRecord`.
+- Updated README documentation to distinguish software
+  management and DNS management functionality.
+- Updated the development roadmap.
+
+### Validation
+
+- Module validation: 7/7 passed.
+- WinGet lifecycle regression: 14/14 passed.
+- WinGet error-handling regression: 4/4 passed.
+- DNS lifecycle regression: 12/12 passed.
+- DNS error-handling regression: 16/16 passed.
+- Total automated regression tests: 53/53 passed.
+- Static code analysis: zero reported findings within
+  the configured analysis scope.
+- DNS regression test cleanup: successful.
+- Manual DNS test record cleanup: successful.
+- DNS example script: creation and repeated execution
+  successfully validated.
+- No regressions identified in the existing tested
+  WinGet functionality.
+
 ## [0.1.0]
 
 Initial release of AutomatedLabExtension.
