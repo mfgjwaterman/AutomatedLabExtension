@@ -2,7 +2,7 @@
 
 Modular infrastructure and security extensions for AutomatedLab.
 
-**Version:** 0.2.0\
+**Version:** 0.3.0\
 **Author:** Michael Waterman\
 **License:** MIT\
 **Status:** Active development
@@ -12,7 +12,8 @@ Modular infrastructure and security extensions for AutomatedLab.
 AutomatedLabExtension extends the capabilities of
 [AutomatedLab](https://github.com/AutomatedLab/AutomatedLab)
 by providing reusable PowerShell functions for infrastructure
-deployment, software management and security configuration.
+deployment, software management, DNS management, PKI publication
+infrastructure and security configuration.
 
 The project follows a simple design philosophy:
 
@@ -63,6 +64,22 @@ Introduced on the version 0.2.0 development branch.
 - Structured PowerShell result objects.
 - Deployment continuity when operational errors occur.
 
+### PKI Publication Infrastructure
+
+Introduced in version 0.3.0.
+
+- Automated IIS installation and service validation.
+- Dedicated website and application pool.
+- CRL, AIA and CPS publication directories.
+- PKI-specific MIME mappings.
+- HTTP cache configuration and ETag support.
+- Anonymous read access with directory browsing disabled.
+- HTTP GET and HEAD request method restrictions.
+- URL double escaping enabled specifically for the CRL directory.
+- W3C logging configuration.
+- HTTP beacon validation and structured result objects.
+- Idempotent configuration and detection of conflicting resources.
+
 ## Requirements
 
 ### Deployment Host
@@ -90,6 +107,19 @@ Introduced on the version 0.2.0 development branch.
 WinGet and App Installer are not required when using
 DNS management functionality.
 
+### PKI Publication Infrastructure Requirements
+
+- A Windows Server target capable of running IIS.
+- Administrative permissions to install and configure IIS.
+- A DNS hostname resolving to the intended publication server.
+- HTTP connectivity to the configured port from the target server
+  and intended clients.
+- No conflicting IIS website or binding configuration.
+- No pending restart that prevents successful installation.
+
+WinGet and App Installer are not required for PKI publication
+infrastructure deployment.
+
 ### Validated Operating Systems
 
 | Operating system | Software management | DNS management |
@@ -98,6 +128,11 @@ DNS management functionality.
 | Windows 11 Enterprise | Tested | Not tested |
 
 Remote execution has been validated using Windows PowerShell 5.1.
+
+PKI publication infrastructure was validated on LAB-SRV-03
+in the development lab. The exact operating system edition
+for this validation is not recorded here; no additional
+operating system compatibility is claimed.
 
 ## Installation
 
@@ -179,6 +214,19 @@ Add-ALEDnsRecord `
 Adjust machine names, DNS zones and IP addresses to match
 your AutomatedLab environment.
 
+### PKI Publication Infrastructure
+
+After creating the appropriate DNS record, deploy the publication point:
+
+```powershell
+Install-ALEPKIPublicationPoint `
+    -ComputerName 'LAB-SRV-04' `
+    -HostName 'pki.resource.michaelwaterman.nl'
+```
+
+This prepares the HTTP publication infrastructure. It does not
+publish CA certificates, CRLs or CPS documents.
+
 ## Available Functions
 
 ### Software Management
@@ -197,12 +245,20 @@ your AutomatedLab environment.
 | --- | --- |
 | Add-ALEDnsRecord | Creates and validates DNS A and CNAME records |
 
+### PKI Publication Infrastructure
+
+| Function | Description |
+| --- | --- |
+| Install-ALEPKIPublicationPoint | Installs, configures and validates an IIS-based PKI publication point |
+
 Detailed help is available through PowerShell:
 
 ```powershell
 Get-Help Install-ALEWinGetPackage -Full
 
 Get-Help Add-ALEDnsRecord -Full
+
+Get-Help Install-ALEPKIPublicationPoint -Full
 ```
 
 ## Usage Examples
@@ -333,6 +389,40 @@ Add-ALEDnsRecord `
     Select-Object FQDN, RecordType, TimeToLive, Action, Validated
 ```
 
+### PKI Publication Infrastructure
+
+#### Deploy a publication point using default settings
+
+```powershell
+Install-ALEPKIPublicationPoint `
+    -ComputerName 'LAB-SRV-03' `
+    -HostName 'pki.dev.corp.michaelwaterman.nl'
+```
+
+#### Configure a custom website, directory and port
+
+```powershell
+Install-ALEPKIPublicationPoint `
+    -ComputerName 'LAB-SRV-03' `
+    -HostName 'pki.dev.corp.michaelwaterman.nl' `
+    -SiteName 'Custom PKI Publication Point' `
+    -PhysicalPath 'D:\PKI\Publication' `
+    -Port 8080
+```
+
+This is an illustrative configuration for a suitable target,
+not a separately validated deployment scenario. Ensure that
+the path, port and IIS configuration are appropriate.
+
+#### Display structured publication point results
+
+```powershell
+Install-ALEPKIPublicationPoint `
+    -ComputerName 'LAB-SRV-03' `
+    -HostName 'pki.dev.corp.michaelwaterman.nl' |
+    Format-List
+```
+
 ## DNS Management Behavior
 
 ### Idempotency
@@ -416,6 +506,113 @@ No successful result object is returned when an operation fails.
 Additional PowerShell remoting metadata may be present
 in the returned object.
 
+## PKI Publication Point Behavior
+
+### Parameters
+
+| Parameter | Required | Default |
+| --- | --- | --- |
+| ComputerName | Yes | None |
+| HostName | Yes | None |
+| SiteName | No | PKI Publication Point |
+| PhysicalPath | No | C:\inetpub\pki |
+| Port | No | 80 |
+
+HostName specifies the fully qualified DNS hostname used in
+the HTTP website binding. Port accepts values from 1 to 65535.
+
+### Publication Directory Structure
+
+```text
+C:\inetpub\pki\
+├── crl/
+├── aia/
+├── cps/
+└── beacon.txt
+```
+
+The directories are intended for Certificate Revocation Lists
+(CRLs), Authority Information Access (AIA) resources and
+Certification Practice Statement (CPS) documents.
+
+The function prepares these directories but does not publish
+the corresponding PKI artifacts.
+
+### HTTP Configuration
+
+| Setting | Configuration |
+| --- | --- |
+| Website binding | HTTP, configured port and hostname |
+| Application pool | Dedicated, Integrated, no managed runtime |
+| Anonymous authentication | Enabled |
+| Directory browsing | Disabled |
+| Allowed HTTP methods | GET and HEAD |
+| HTTP cache policy | DisableCache |
+| ETag | Enabled |
+| URL double escaping | Enabled for the CRL directory only |
+| Logging | W3C, daily |
+
+The CRL-specific double-escaping configuration supports
+publication paths that require encoded characters without
+enabling the setting across the entire website.
+
+| Extension | MIME type |
+| --- | --- |
+| .crl | application/pkix-crl |
+| .cer | application/pkix-cert |
+| .crt | application/x-x509-ca-cert |
+| .html | text/html |
+| .txt | text/plain |
+
+### Idempotency
+
+Install-ALEPKIPublicationPoint is designed to be executed
+repeatedly. Matching configuration is preserved, required
+configuration is established, and conflicting resources are
+not silently overwritten.
+
+Action is Updated when configuration changes are made and
+Unchanged when the existing configuration already matches.
+
+### HTTP Validation
+
+The function retrieves beacon.txt over HTTP from the target
+publication server using the configured hostname and port.
+
+Validation checks HTTP status 200, text/plain content type,
+the exact 21-byte ASCII beacon content, the no-cache directive,
+and the presence of ETag and Last-Modified headers.
+
+Successful validation confirms the configured endpoint from
+the target server. It does not guarantee accessibility from
+every machine or network in the lab.
+
+DNS aliases do not automatically create additional IIS
+hostname bindings. Use the configured hostname in publication
+URLs unless additional bindings have been configured separately.
+
+### Structured Result Objects
+
+| Property | Description |
+| --- | --- |
+| ComputerName | Target publication server |
+| HostName | Configured DNS hostname |
+| SiteName | IIS website name |
+| PhysicalPath | Website root directory |
+| Port | HTTP port |
+| ApplicationPoolName | Dedicated application pool name |
+| WebsiteBinding | Configured IIS binding |
+| WebsiteState | IIS website state |
+| BeaconUri | HTTP validation endpoint |
+| HttpStatusCode | HTTP beacon response status |
+| HttpResponseTimeMs | Measured HTTP request duration in milliseconds |
+| Action | Updated or Unchanged |
+| Validated | Overall configuration and HTTP validation result |
+
+No successful result object is returned when an operation
+fails with an operational error. Additional PowerShell
+remoting metadata may be present.
+
 ## Deployment Integration
 
 AutomatedLabExtension is designed to be integrated into existing
@@ -457,31 +654,22 @@ Add-ALEDnsRecord `
     -RecordType A `
     -IPv4Address $pkiServerAddress
 
-# Create the CDP DNS alias.
-Add-ALEDnsRecord `
-    -ComputerName 'LAB-DC-03' `
-    -ZoneName 'resource.michaelwaterman.nl' `
-    -Name 'cdp' `
-    -RecordType CNAME `
-    -TargetFQDN 'pki.resource.michaelwaterman.nl'
-
-# Create the AIA DNS alias.
-Add-ALEDnsRecord `
-    -ComputerName 'LAB-DC-03' `
-    -ZoneName 'resource.michaelwaterman.nl' `
-    -Name 'aia' `
-    -RecordType CNAME `
-    -TargetFQDN 'pki.resource.michaelwaterman.nl'
+# Install and validate the PKI publication infrastructure.
+Install-ALEPKIPublicationPoint `
+    -ComputerName 'LAB-SRV-04' `
+    -HostName 'pki.resource.michaelwaterman.nl'
 
 # Display deployment summary.
 Show-LabDeploymentSummary -Summary
 ```
 
-The DNS records in this example prepare the namespace for
-future Public Key Infrastructure (PKI) publication endpoints.
+The DNS record prepares the namespace for the Public Key
+Infrastructure (PKI) publication endpoint. The publication
+point function then installs and validates the corresponding
+HTTP infrastructure.
 
-Creating DNS records does not install or configure the
-corresponding HTTP services.
+CA certificate, CRL and CPS publication remain separate
+deployment activities.
 
 ## Error Handling
 
@@ -500,6 +688,10 @@ from being processed.
 
 Explicit local validation errors in Add-ALEDnsRecord are
 also reported as non-terminating errors.
+
+Operational errors in Install-ALEPKIPublicationPoint are
+reported through the internal execution wrapper. A failed
+operation may leave partially configured infrastructure.
 
 PowerShell parameter binding errors and other errors occurring
 outside the execution wrapper may still terminate execution.
@@ -555,7 +747,7 @@ release validation.
 All 53 regression checks passed during version 0.2.0
 release validation.
 
-### Current Development Validation
+### Historical v0.2.0 Development Validation
 
 | Validation category | Result |
 | --- | --- |
@@ -574,6 +766,36 @@ within the tested AutomatedLab environment.
 They do not imply compatibility with every possible
 operating system, DNS configuration or software package.
 
+### Version 0.3.0 Validation
+
+| Validation category | Result |
+| --- | --- |
+| PKI publication point functional scenarios | Passed |
+| DNS failure and recovery | Passed |
+| Independent GET and HEAD requests | Passed |
+| Conditional HTTP requests | Passed |
+| HTTP method restrictions | Passed |
+| Independent HTTP access from another lab machine | Passed |
+| Idempotency and output contract | Passed |
+| Public function acceptance | 2/2 passed |
+| Module runtime static analysis | 0 diagnostics across 11 files |
+| Updated module manifest validation | Passed |
+
+The final functional acceptance was performed before the
+manifest version increment. The updated v0.3.0 manifest
+was subsequently imported and validated independently.
+
+The historical 53 regression checks are not claimed to have
+been rerun for v0.3.0. PKI validation was performed using
+individual PowerShell console tests; no dedicated reusable
+PKI regression script is included in this release.
+
+A repository-wide PSScriptAnalyzer run reported 89 diagnostics
+(61 warnings and 28 informational findings) in five existing
+test scripts, with no errors. These findings remain open as
+technical debt. Runtime analysis reported zero diagnostics
+with documented targeted suppressions.
+
 ### Module Validation
 
 Requires PSScriptAnalyzer.
@@ -585,8 +807,9 @@ Requires PSScriptAnalyzer.
 Static code analysis covers the module manifest, module
 loader, public functions and private functions.
 
-The Tests and Examples directories are outside the current
-static analysis scope.
+The Tests and Examples directories are outside the runtime
+static analysis scope. Repository-wide analysis is a separate
+quality check.
 
 ### WinGet Lifecycle Validation
 
@@ -744,6 +967,21 @@ environment.
 - Concurrent DNS record modifications are not explicitly
   coordinated.
 
+### PKI Publication Infrastructure
+
+- A single target publication server is specified per invocation.
+- DNS records must be configured separately.
+- Only HTTP publication infrastructure is configured.
+- Additional hostname bindings are not created automatically.
+- CA certificates, CRLs and CPS documents are not published.
+- HTTP validation is performed from the target server.
+- Independent client access must be verified where required.
+- Custom website paths and ports have not been independently
+  validated as deployment scenarios.
+- A restart requirement may interrupt deployment.
+- Successful infrastructure validation does not establish
+  end-to-end PKI availability or certificate revocation behavior.
+
 ## Project Structure
 
 ```text
@@ -757,8 +995,10 @@ AutomatedLabExtension/
 │   │   ├── Get-ALEWinGetPackage.ps1
 │   │   ├── Update-ALEWinGetPackage.ps1
 │   │   └── Uninstall-ALEWinGetPackage.ps1
-│   └── DNS/
-│       └── Add-ALEDnsRecord.ps1
+│   ├── DNS/
+│   │   └── Add-ALEDnsRecord.ps1
+│   └── PKI/
+│       └── Install-ALEPKIPublicationPoint.ps1
 ├── Private/
 ├── Tests/
 │   ├── Test-ALEModule.ps1
@@ -783,10 +1023,10 @@ AutomatedLabExtension/
 - [x] Automated WinGet regression tests.
 - [x] DNS A and CNAME record management.
 - [x] Automated DNS regression tests.
+- [x] HTTP-based PKI publication infrastructure.
 
 ### Planned Development
 
-- [ ] HTTP-based PKI publication infrastructure.
 - [ ] Standalone Root Certification Authority deployment.
 - [ ] Root CA certificate and CRL publication.
 - [ ] Enterprise Issuing Certification Authority deployment.
