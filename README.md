@@ -2,7 +2,7 @@
 
 Modular infrastructure and security extensions for AutomatedLab.
 
-**Version:** 0.3.0\
+**Version:** 0.3.1\
 **Author:** Michael Waterman\
 **License:** MIT\
 **Status:** Active development
@@ -732,20 +732,51 @@ module validation, but is not a runtime dependency.
 
 ### Regression Test Results
 
-| Test script | v0.1.0 | v0.2.0 development |
-| --- | ---: | ---: |
-| Test-ALEModule.ps1 | 7 | 7 |
-| Test-ALEWinGetLifecycle.ps1 | 14 | 14 |
-| Test-ALEWinGetErrorHandling.ps1 | 4 | 4 |
-| Test-ALEDnsRecordLifecycle.ps1 | - | 12 |
-| Test-ALEDnsRecordErrorHandling.ps1 | - | 16 |
-| **Total** | **25** | **53** |
+| Test script | v0.1.0 | v0.2.0 development | v0.3.1 |
+| --- | ---: | ---: | ---: |
+| Test-ALEModule.ps1 | 7 | 7 | 7 |
+| Test-ALEWinGetLifecycle.ps1 | 14 | 14 | 14 |
+| Test-ALEWinGetErrorHandling.ps1 | 4 | 4 | 4 |
+| Test-ALEDnsRecordLifecycle.ps1 | - | 12 | 12 |
+| Test-ALEDnsRecordErrorHandling.ps1 | - | 16 | 16 |
+| Test-ALEPKIPublicationPointLifecycle.ps1 | - | - | 25 |
+| Test-ALEPKIPublicationPointErrorHandling.ps1 | - | - | 27 |
+| **Total** | **25** | **53** | **105** |
 
 All 25 regression checks passed during version 0.1.0
 release validation.
 
 All 53 regression checks passed during version 0.2.0
 release validation.
+
+All 105 regression checks passed during version 0.3.1
+pre-release validation.
+
+### Version 0.3.1 Validation
+
+| Validation category | Result |
+| --- | --- |
+| Module validation | 7/7 passed |
+| WinGet lifecycle | 14/14 passed |
+| WinGet error handling | 4/4 passed |
+| DNS lifecycle | 12/12 passed |
+| DNS error handling | 16/16 passed |
+| PKI lifecycle | 25/25 passed |
+| PKI error handling | 27/27 passed |
+| **Total regression tests** | **105/105 passed** |
+| New PKI test script static analysis | 0 diagnostics |
+| Final PKI regression after analyzer corrections | 52/52 passed |
+| PKI IIS and DNS fixture cleanup | Successful |
+
+This patch adds reusable PKI regression tests without changing
+public function implementations. The full suite was executed
+before the manifest version increment. The two new scripts were
+rerun after static analysis corrections, with no skipped tests,
+execution errors or cleanup errors.
+
+The 89 previously reported diagnostics in five existing test
+scripts remain deferred technical debt. Zero diagnostics are
+claimed for the two new scripts, not the entire repository.
 
 ### Historical v0.2.0 Development Validation
 
@@ -788,7 +819,7 @@ was subsequently imported and validated independently.
 The historical 53 regression checks are not claimed to have
 been rerun for v0.3.0. PKI validation was performed using
 individual PowerShell console tests; no dedicated reusable
-PKI regression script is included in this release.
+PKI regression script was included in v0.3.0.
 
 A repository-wide PSScriptAnalyzer run reported 89 diagnostics
 (61 warnings and 28 informational findings) in five existing
@@ -906,6 +937,48 @@ removal is independently verified.
 The error-handling tests currently rely on English-language
 error messages.
 
+### PKI Lifecycle Validation
+
+```powershell
+.\Tests\Test-ALEPKIPublicationPointLifecycle.ps1 `
+    -ComputerName 'LAB-SRV-03' `
+    -DnsServer 'LAB-DC-02' `
+    -ZoneName 'dev.corp.michaelwaterman.nl' `
+    -ClientComputerName 'LAB-SRV-02' `
+    -AllowInfrastructureChanges
+```
+
+The 25 tests cover deployment, the structured output contract,
+IIS roles and services, publication directories, website and
+application pool configuration, MIME mappings, caching,
+authentication, request filtering, scoped URL double escaping,
+logging and beacon integrity. Independent HTTP GET, HEAD and
+conditional requests, restricted methods, client accessibility,
+idempotency and configuration preservation are also validated.
+
+### PKI Error-Handling Validation
+
+```powershell
+.\Tests\Test-ALEPKIPublicationPointErrorHandling.ps1 `
+    -ComputerName 'LAB-SRV-03' `
+    -DnsServer 'LAB-DC-02' `
+    -ZoneName 'dev.corp.michaelwaterman.nl' `
+    -ClientComputerName 'LAB-SRV-02' `
+    -AllowInfrastructureChanges
+```
+
+The 27 tests cover invalid parameters, unknown lab machines,
+conflicting paths, application pools, websites, bindings, MIME
+mappings, authentication, HTTP methods and beacon resources.
+They also validate failure with an initially unpublished DNS
+hostname and recovery after publishing the DNS record.
+
+Both scripts require an active lab, an IIS-equipped Windows
+Server, a writable primary DNS zone and a separate client
+machine. Adjust the example names to match your lab.
+The error-handling script intentionally generates errors and
+relies on English-language error messages.
+
 ### Test Safety
 
 Software lifecycle tests require explicit permission through
@@ -916,6 +989,13 @@ the AllowDnsChanges parameter.
 
 DNS tests use unique temporary record names and validate
 their prerequisites before creating test records.
+
+PKI regression tests require explicit permission through
+AllowInfrastructureChanges. They use unique temporary IIS and
+DNS resources, validate prerequisites and verify cleanup.
+The error-handling test clears the target server DNS client
+cache. IIS role services are not uninstalled, and IIS logs
+and DNS cache entries may remain after execution.
 
 Always execute regression tests in a dedicated lab
 environment.
@@ -1005,7 +1085,9 @@ AutomatedLabExtension/
 │   ├── Test-ALEWinGetLifecycle.ps1
 │   ├── Test-ALEWinGetErrorHandling.ps1
 │   ├── Test-ALEDnsRecordLifecycle.ps1
-│   └── Test-ALEDnsRecordErrorHandling.ps1
+│   ├── Test-ALEDnsRecordErrorHandling.ps1
+│   ├── Test-ALEPKIPublicationPointLifecycle.ps1
+│   └── Test-ALEPKIPublicationPointErrorHandling.ps1
 ├── Examples/
 ├── README.md
 ├── CHANGELOG.md
@@ -1024,6 +1106,7 @@ AutomatedLabExtension/
 - [x] DNS A and CNAME record management.
 - [x] Automated DNS regression tests.
 - [x] HTTP-based PKI publication infrastructure.
+- [x] Automated PKI publication point regression tests.
 
 ### Planned Development
 
