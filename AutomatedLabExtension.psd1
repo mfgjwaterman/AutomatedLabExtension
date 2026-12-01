@@ -13,7 +13,7 @@
 RootModule = 'AutomatedLabExtension.psm1'
 
 # Version number of this module.
-ModuleVersion = '0.3.0'
+ModuleVersion = '0.3.1'
 
 # Supported PSEditions
 # CompatiblePSEditions = @()
@@ -134,26 +134,23 @@ PrivateData = @{
         # IconUri = ''
 
         # Release notes of this module.
-                # Release notes of this module.
         ReleaseNotes = @'
-Version 0.3.0 - PKI Publication Infrastructure
+Version 0.3.1 - PKI Regression Tests
 
 Added:
-- Install-ALEPKIPublicationPoint.
-- Automated installation and configuration of IIS-based PKI publication infrastructure.
-- Dedicated website, application pool, and CRL, AIA, and CPS publication directories.
-- PKI-specific MIME types and HTTP cache configuration.
-- HTTP request method restrictions and scoped URL double-escaping configuration.
-- W3C logging configuration and HTTP beacon validation.
-- Idempotent configuration and structured validation output.
+- Reusable PKI publication point lifecycle and error-handling tests.
+- 52 new regression tests, expanding the suite to 105 tests.
+- Independent IIS, HTTP and DNS verification and fixture cleanup validation.
 
 Quality assurance:
-- Functional, negative, recovery, and idempotency testing completed.
-- Public function integration and acceptance testing completed.
-- Zero PSScriptAnalyzer diagnostics across all module runtime source files.
+- Full regression suite: 105/105 passed before the manifest version increment.
+- New PKI test scripts: zero PSScriptAnalyzer diagnostics.
+- Final PKI regression after analyzer corrections: 52/52 passed.
+- Existing test script analyzer findings remain deferred technical debt.
 
 Compatibility:
-- No identified breaking changes to existing public functions.
+- No changes to public or private function implementations.
+- No changes to exported functions or runtime requirements.
 '@
 
         # Prerelease string of this module

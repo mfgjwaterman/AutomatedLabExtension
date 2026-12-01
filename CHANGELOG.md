@@ -8,6 +8,50 @@ The format is based on
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-01
+
+### Added
+
+#### Testing
+
+- Added `Test-ALEPKIPublicationPointLifecycle.ps1` with 25 regression tests.
+- Added `Test-ALEPKIPublicationPointErrorHandling.ps1` with 27 regression tests.
+- Added independent IIS, HTTP and DNS verification, conflict preservation,
+  DNS failure and recovery, and automatic test fixture cleanup validation.
+- Expanded the automated regression suite from 53 to 105 tests.
+
+### Changed
+
+- Updated README test documentation, execution examples, project structure
+  and roadmap.
+- Updated module version and release notes.
+- Added targeted analyzer suppressions for remote parameter transfer
+  and mandatory test fixture cleanup.
+- No changes to public or private function implementations.
+
+### Validation
+
+- Module validation: 7/7 passed.
+- WinGet lifecycle regression: 14/14 passed.
+- WinGet error-handling regression: 4/4 passed.
+- DNS lifecycle regression: 12/12 passed.
+- DNS error-handling regression: 16/16 passed.
+- PKI lifecycle regression: 25/25 passed.
+- PKI error-handling regression: 27/27 passed.
+- Total automated regression tests: 105/105 passed.
+- New PKI test scripts: zero PSScriptAnalyzer diagnostics.
+- Final PKI regression after analyzer corrections: 52/52 passed.
+- PKI test fixture cleanup: successful.
+- Regression validation was performed before the manifest version increment.
+
+### Known Limitations
+
+- Existing runtime limitations remain unchanged.
+- The 89 previously reported diagnostics in five existing test scripts
+  remain deferred technical debt.
+- PKI tests validate publication infrastructure, not end-to-end certificate
+  revocation behavior or every possible IIS configuration.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added
