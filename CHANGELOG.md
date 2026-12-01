@@ -8,6 +8,83 @@ The format is based on
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-01
+
+### Added
+
+#### PKI Publication Infrastructure
+
+- Added `Install-ALEPKIPublicationPoint` for installing and
+  configuring IIS-based PKI publication infrastructure.
+- Added IIS role and service validation.
+- Added dedicated website and application pool configuration.
+- Added CRL, AIA and CPS publication directories.
+- Added configurable hostname, website name, physical path and port.
+- Added PKI-specific MIME mappings.
+- Added HTTP cache configuration and entity tag support.
+- Added anonymous access and disabled directory browsing.
+- Added HTTP request method restrictions allowing GET and HEAD.
+- Added URL double-escaping configuration scoped to the CRL directory.
+- Added W3C logging configuration.
+- Added HTTP beacon creation and validation.
+- Added idempotent configuration and protection against
+  conflicting existing configuration.
+- Added structured result objects containing 13 operational properties.
+- Integrated PKI operations with the existing remote execution
+  and error-handling architecture.
+
+#### Documentation
+
+- Added comprehensive comment-based help for
+  `Install-ALEPKIPublicationPoint`.
+- Added PKI requirements, usage examples, configuration behavior,
+  output contract and known limitations to the README.
+
+### Changed
+
+- Extended the public module structure with a dedicated PKI directory.
+- Updated the module manifest to export `Install-ALEPKIPublicationPoint`.
+- Increased the number of public functions from six to seven.
+- Updated module version, description, discovery tags and release notes.
+- Updated README deployment integration and development roadmap.
+- Removed unused diagnostic variables from the PKI function and
+  documented targeted analyzer suppressions for remote parameter transfer.
+
+### Validation
+
+- PKI functional, negative, recovery and idempotency tests: passed
+  within the tested lab configuration.
+- DNS failure detection and recovery: passed.
+- Independent HTTP GET and HEAD validation: passed.
+- Conditional HTTP requests using ETag and Last-Modified: passed.
+- HTTP request method restrictions: passed.
+- Independent HTTP accessibility from another lab machine: passed.
+- Final public function acceptance: 2/2 executions passed,
+  without dot-sourcing.
+- Final output contract: 13/13 properties validated.
+- PSScriptAnalyzer 1.25.0: zero reported diagnostics across all
+  11 module runtime source files, including documented targeted
+  suppressions.
+- Updated module manifest and version 0.3.0 import: passed.
+- All seven public function exports validated.
+- Historical version 0.2.0 regression results are retained below;
+  the complete 53-test suite was not rerun as part of this validation.
+
+### Known Limitations
+
+- PKI publication infrastructure does not publish actual CRLs,
+  CA certificates or CPS documents.
+- DNS records must be configured separately before HTTP validation.
+- HTTP validation from the target server does not establish
+  accessibility from every network or client.
+- Custom ports and physical paths were not independently tested
+  during final acceptance.
+- Repository-wide static analysis identified 89 diagnostics in
+  five existing test scripts (61 warnings and 28 informational
+  findings, with no errors). These remain deferred technical debt.
+- PKI validation was performed using individual console-based tests;
+  a reusable PKI regression test script has not yet been added.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added
